@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الأسرّة والقبولات - المستشفى</title>
+    <!-- خط Cairo العربي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .bed-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .bed-card:hover {
+            transform: translateY(-2px);
+        }
+        @keyframes highlightPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+            50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.35); }
+        }
+        .highlight-vacancies {
+            animation: highlightPulse 1.2s ease-in-out 2;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-medical-500 selection:text-white">
+
+    <!-- الشريط العلوي (Navbar) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-2.5">
+                <!-- الشعار وحالة الاتصال -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-medical-600 text-white p-2.5 rounded-xl shadow-md shadow-medical-600/20">
+                        <i data-lucide="activity" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">نظام إدارة الأسرّة والقبولات</h1>
+                        <div class="flex items-center gap-2 text-xs mt-0.5" id="connection-status-badge">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            <span class="text-slate-500 font-medium">جاري التهيئة...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم السريعة في الشريط العلوي -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- زر الانتقال السريع إلى الشواغر المتاحة حالياً -->
+                    <button onclick="scrollToVacancies()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition active:scale-95" title="الانتقال المباشر لنافذة الشواغر المتاحة حالياً">
+                        <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                        <span>الشواغر المتاحة:</span>
+                        <span id="top-total-vacant-badge" class="bg-white text-emerald-800 px-2 py-0.5 rounded-lg font-extrabold text-xs">56</span>
+                        <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- زر قبول جديد (إسعاف) -->
+                    <button onclick="openAdmissionModal()" class="bg-medical-600 hover:bg-medical-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition active:scale-95">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>قبول جديد</span>
+                    </button>
+
+                    <!-- زر اسم المستخدم الحالي -->
+                    <button onclick="openIdentityModal()" class="bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition" title="تغيير اسم الموظف/الطبيب المسجل في الجلسة">
+                        <i data-lucide="user-check" class="w-4 h-4 text-amber-600"></i>
+                        <span id="current-staff-display" class="max-w-[110px] truncate">تحديد الاسم...</span>
+                    </button>
+
+                    <!-- زر الأطباء الاختصاصيين -->
+                    <button onclick="openDoctorsModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition" title="إدارة قائمة الأطباء الاختصاصيين">
+                        <i data-lucide="stethoscope" class="w-4 h-4 text-medical-600"></i>
+                        <span class="hidden md:inline">الأطباء</span>
+                    </button>
+
+                    <!-- زر الربط السحابي -->
+                    <button onclick="openCloudSettingsModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-xl transition" title="إعدادات الربط السحابي (Google Sheets)">
+                        <i data-lucide="cloud" class="w-4 h-4 text-emerald-600"></i>
+                    </button>
+
+                    <!-- زر تحديث يدوي فوري -->
+                    <button onclick="manualSyncNow()" id="manual-sync-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-xl transition" title="تحديث البيانات الآن">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 1. لوحة الإحصائيات الفورية للأقسام الخمسة -->
+        <section aria-label="ملخص الأسرّة الشاغرة">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5" id="summary-cards">
+                <!-- يتم توليد البطاقات ديناميكياً -->
+            </div>
+        </section>
+
+        <!-- 2. شريط التبويبات والفلترة المتقدمة (مع التركيز على الأطباء الاختصاصيين) -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <!-- الصف الأول: تبويبات الأقسام -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl" id="department-tabs">
+                <button data-tab="all" onclick="setActiveTab('all')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-medical-700 shadow-sm">
+                    الكل (56)
+                </button>
+                <button data-tab="ward_internal" onclick="setActiveTab('ward_internal')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                    الجناح - داخلية (16)
+                </button>
+                <button data-tab="ward_malnutrition" onclick="setActiveTab('ward_malnutrition')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                    الجناح - سوء تغذية (6)
+                </button>
+                <button data-tab="ward_temporary" onclick="setActiveTab('ward_temporary')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                    الجناح - الإقامة المؤقتة (3)
+                </button>
+                <button data-tab="incubators" onclick="setActiveTab('incubators')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                    الحواضن (23)
+                </button>
+                <button data-tab="icu" onclick="setActiveTab('icu')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                    العناية (8)
+                </button>
+            </div>
+
+            <!-- الصف الثاني: التركيز على الفلترة حسب الطبيب الاختصاصي -->
+            <div class="bg-sky-50/70 border border-sky-200/80 rounded-xl p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-medical-900 flex items-center gap-1.5">
+                        <i data-lucide="stethoscope" class="w-4 h-4 text-medical-600"></i>
+                        تصفية سريعة حسب الطبيب الاختصاصي المشرف:
+                    </span>
+                    <button id="clear-doctor-filter-btn" onclick="selectDoctorFilter('all')" class="hidden text-xs text-rose-600 hover:text-rose-800 font-bold underline">
+                        إلغاء فلتر الطبيب
+                    </button>
+                </div>
+                <!-- أزرار الأطباء الاختصاصيين مع عداد مرضى كل طبيب -->
+                <div class="flex flex-wrap items-center gap-2" id="doctor-pills-container">
+                    <!-- يتم توليد أزرار الأطباء ديناميكياً -->
+                </div>
+            </div>
+
+            <!-- الصف الثالث: البحث النصي + فلتر الحالة (الكل / شاغر / مشغول / قيد التخريج) -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" oninput="renderBeds()" placeholder="بحث باسم المريض، التشخيص، الغرفة، أو اسم المُدخل..." class="w-full pr-9 pl-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-medical-500 focus:bg-white transition">
+                </div>
+
+                <!-- أزرار فلتر حالة السرير -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl" id="status-filter-group">
+                    <button onclick="setStatusFilter('all')" data-status="all" class="status-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-xs transition">
+                        الكل
+                    </button>
+                    <button onclick="setStatusFilter('vacant')" data-status="vacant" class="status-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-white/60 transition">
+                        شاغر فقط
+                    </button>
+                    <button onclick="setStatusFilter('occupied')" data-status="occupied" class="status-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-700 hover:bg-white/60 transition">
+                        مشغول
+                    </button>
+                    <button onclick="setStatusFilter('pending_discharge')" data-status="pending_discharge" class="status-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-700 hover:bg-white/60 transition flex items-center gap-1">
+                        <span>قيد التخريج</span>
+                        <span id="pending-discharge-filter-count" class="bg-amber-200 text-amber-900 px-1.5 rounded-full text-[10px]">0</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. منطقة العرض الرئيسية: الأقسام العلوية + لوحة الشواغر وسجل الحركات -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- العمود الأيمن (8 أعمدة): خريطة الأسرّة والغرف -->
+            <div class="lg:col-span-8 space-y-6" id="beds-container">
+                <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+                    <div class="w-10 h-10 border-4 border-medical-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                    <p class="text-sm font-bold text-slate-600">جاري تحميل خريطة الأسرّة...</p>
+                </div>
+            </div>
+
+            <!-- العمود الأيسر (4 أعمدة): نافذة الشواغر المتاحة حالياً + سجل التدقيق -->
+            <aside class="lg:col-span-4 space-y-6 sticky top-24">
+                
+                <!-- بطاقة الشواغر المتاحة حالياً (الهدف للزر العلوي) -->
+                <div id="er-vacancies-card" class="bg-gradient-to-br from-medical-800 to-slate-900 text-white rounded-2xl p-5 shadow-lg border border-medical-700/50 transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            تحديث مباشر للإسعاف
+                        </span>
+                        <i data-lucide="bed-double" class="w-5 h-5 text-medical-300"></i>
+                    </div>
+                    <h2 class="font-extrabold text-lg mb-1">الشواغر المتاحة حالياً</h2>
+                    <p class="text-medical-100/80 text-xs mb-4 leading-relaxed">
+                        تُحدّث الأرقام تلقائياً عند تخريج أي مريض، مع تنبيه بالحالات <strong>قيد التخريج</strong> التي ستشغر قريباً.
+                    </p>
+                    
+                    <div class="grid grid-cols-2 gap-2.5 text-center" id="er-quick-stats">
+                        <!-- يتم توليد الإحصائيات السريعة هنا -->
+                    </div>
+
+                    <!-- تنبيه الحالات قيد التخريج -->
+                    <div id="er-pending-discharge-box" class="hidden mt-3.5 bg-amber-500/20 border border-amber-400/40 rounded-xl p-3 text-xs space-y-1.5">
+                        <div class="font-bold text-amber-300 flex items-center gap-1.5">
+                            <i data-lucide="clock" class="w-4 h-4"></i>
+                            <span>أسرّة قيد التخريج (ستشغر قريباً):</span>
+                        </div>
+                        <ul id="er-pending-list" class="text-amber-100 space-y-1 pr-4 list-disc text-[11px]"></ul>
+                    </div>
+                </div>
+
+                <!-- سجل الحركات والتدقيق (Audit Log) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="clipboard-list" class="w-5 h-5 text-medical-600"></i>
+                            <div>
+                                <h2 class="font-bold text-slate-800 text-sm">سجل الحركات والتدقيق</h2>
+                                <p class="text-[11px] text-slate-500">تاريخ ميلادي وتوقيت دقيق بدون ثوانٍ</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] bg-medical-50 text-medical-700 px-2 py-0.5 rounded-full font-bold">مباشر</span>
+                    </div>
+                    <div class="p-3 max-h-[420px] overflow-y-auto space-y-2.5" id="activity-log-list">
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- تذييل الصفحة (يحتوي على زر الصيانة/التفريغ في مكان بعيد ومؤمّن) -->
+        <footer class="pt-8 pb-6 border-t border-slate-200 mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div>نظام إدارة الأسرّة والقبولات (56 سرير وحاضنة) — جميع التواريخ بالتقويم الميلادي</div>
+            <div>
+                <button onclick="openResetStep1Modal()" class="text-slate-400 hover:text-rose-600 underline flex items-center gap-1 transition">
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                    <span>خيارات الصيانة المتقدمة (تفريغ جميع الأسرّة)</span>
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- القوائم الذكية للإكمال التلقائي (Datalists) -->
+    <!-- ========================================== -->
+    <datalist id="diagnoses-datalist"></datalist>
+    <datalist id="doctors-datalist"></datalist>
+    <datalist id="patients-datalist"></datalist>
+
+    <!-- ========================================== -->
+    <!-- النوافذ المنبثقة (Modals)                   -->
+    <!-- ========================================== -->
+
+    <!-- 0. نافذة تحديد اسم الشخص -->
+    <div id="identity-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="user-check" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="font-bold text-base">تعريف المستخدم الحالي (للتوثيق)</h3>
+                </div>
+                <button id="close-identity-btn" onclick="closeModal('identity-modal')" class="text-slate-300 hover:text-white p-1 rounded-lg hidden">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveUserIdentity(event)" class="p-6 space-y-4">
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    الصلاحيات متاحة للجميع، يُرجى كتابة <strong>اسمك وصفتك</strong> ليتم تسجيله تلقائياً مع التاريخ والساعة عند إجراء أي <strong>قبول</strong> أو <strong>تخريج</strong>.
+                </p>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">الاسم والصفة / القسم <span class="text-rose-500">*</span></label>
+                    <input type="text" id="identity-input" required placeholder="مثال: د. أحمد - إسعاف / ممرضة سارة - حواضن" class="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-medical-500 outline-none">
+                </div>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                    <span class="text-xs text-slate-400 w-full mb-1">أمثلة سريعة:</span>
+                    <button type="button" onclick="fillIdentityExample('طبيب الإسعاف المناوب')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">طبيب الإسعاف المناوب</button>
+                    <button type="button" onclick="fillIdentityExample('تمريض الجناح')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">تمريض الجناح</button>
+                    <button type="button" onclick="fillIdentityExample('تمريض الحواضن والعناية')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">تمريض الحواضن والعناية</button>
+                </div>
+                <button type="submit" class="w-full bg-medical-600 hover:bg-medical-700 text-white py-3 rounded-xl text-sm font-bold shadow-sm transition">
+                    حفظ الاسم والمتابعة للنظام
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1. نافذة قبول مريض جديد (مع الإكمال التلقائي الذكي) -->
+    <div id="admission-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="bg-medical-600 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i>
+                    <h3 class="font-bold text-lg">إدخال قبول مريض جديد</h3>
+                </div>
+                <button onclick="closeModal('admission-modal')" class="text-white/80 hover:text-white p-1 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form id="admission-form" onsubmit="handleAdmissionSubmit(event)" class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                <!-- شريط يوضح المنفذ والتاريخ الميلادي -->
+                <div class="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <span class="text-amber-900 font-semibold flex items-center gap-1.5">
+                        <i data-lucide="pen-tool" class="w-4 h-4 text-amber-600"></i>
+                        مُدخل القبول: <strong id="adm-recorded-by-label" class="underline">-</strong>
+                    </span>
+                    <span class="text-amber-800 font-bold" dir="ltr" id="adm-live-clock">----/--/--</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">اسم المريض الكامل <span class="text-rose-500">*</span></label>
+                        <input type="text" id="adm-name" list="patients-datalist" autocomplete="off" required placeholder="مثال: محمد خالد الأحمد" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-medical-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">العمر <span class="text-rose-500">*</span></label>
+                        <input type="text" id="adm-age" required placeholder="مثال: 4 سنوات / 5 أيام" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-medical-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- حقل التشخيص مع إكمال تلقائي محفوظ + اقتراحات تفاعلية -->
+                <div class="relative">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-sm font-bold text-slate-700">التشخيص المبدئي / الحالة <span class="text-rose-500">*</span></label>
+                        <span class="text-[11px] text-medical-600 font-semibold">يُحفظ تلقائياً للإكمال مستقبلاً</span>
+                    </div>
+                    <input type="text" id="adm-diagnosis" list="diagnoses-datalist" autocomplete="off" oninput="showDiagnosisSuggestions(this.value)" onfocus="showDiagnosisSuggestions(this.value)" required placeholder="ابدأ الكتابة (مثل: التهاب...) ليظهر الإكمال التلقائي" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-medical-500 outline-none">
+                    <!-- قائمة اقتراحات فورية مخصصة للهاتف والكمبيوتر -->
+                    <div id="diagnosis-suggestions-box" class="hidden mt-1.5 flex flex-wrap gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">القسم المطلوب <span class="text-rose-500">*</span></label>
+                        <select id="adm-dept" onchange="updateAvailableBedsDropdown()" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-medical-500 outline-none">
+                            <option value="ward_internal">الجناح - فرع الداخلية (16)</option>
+                            <option value="ward_malnutrition">الجناح - فرع سوء التغذية (6)</option>
+                            <option value="ward_temporary">الجناح - الإقامة المؤقتة (3)</option>
+                            <option value="incubators">قسم الحواضن (23)</option>
+                            <option value="icu">قسم العناية المشددة (8)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">السرير / الحاضنة الشاغرة <span class="text-rose-500">*</span></label>
+                        <select id="adm-bed" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-medical-500 outline-none">
+                        </select>
+                    </div>
+                </div>
+
+                <!-- الطبيب الاختصاصي المشرف (يدعم الاختيار أو الكتابة مع الحفظ التلقائي) -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-sm font-bold text-slate-800">الطبيب الاختصاصي المشرف <span class="text-rose-500">*</span></label>
+                        <span class="text-[11px] text-slate-500">اختر أو اكتب اسماً جديداً</span>
+                    </div>
+                    <input type="text" id="adm-doctor-input" list="doctors-datalist" autocomplete="off" required placeholder="اختر من القائمة أو اكتب اسم الطبيب..." class="w-full px-3.5 py-2.5 border border-slate-300 bg-white rounded-xl text-sm focus:ring-2 focus:ring-medical-500 outline-none">
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeModal('admission-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">إلغاء</button>
+                    <button type="submit" id="adm-submit-btn" class="bg-medical-600 hover:bg-medical-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm transition flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>تأكيد القبول وحجز السرير</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. نافذة تفاصيل المريض المشغول (قيد التخريج / تخريج نهائي / نقل / تعديل الطبيب) -->
+    <div id="patient-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="bed" class="w-5 h-5 text-medical-400"></i>
+                    <div>
+                        <h3 class="font-bold text-base" id="pm-location-title">تفاصيل السرير</h3>
+                        <p class="text-xs text-slate-300" id="pm-dept-subtitle">القسم</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('patient-modal')" class="text-slate-300 hover:text-white p-1 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                <input type="hidden" id="pm-bed-id">
+                
+                <!-- معلومات المريض ومن قام بالقبول -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <span class="text-xs text-slate-500 font-semibold">اسم المريض</span>
+                            <h4 class="text-lg font-bold text-slate-900" id="pm-patient-name">-</h4>
+                        </div>
+                        <div class="flex flex-col items-end gap-1">
+                            <span class="bg-medical-100 text-medical-800 text-xs font-bold px-3 py-1 rounded-full" id="pm-patient-age">-</span>
+                            <span id="pm-pending-badge" class="hidden bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                                ⏳ قيد التخريج
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <span class="text-xs text-slate-500 font-semibold">التشخيص</span>
+                        <p class="text-sm font-medium text-slate-800" id="pm-patient-diagnosis">-</p>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div class="flex items-center gap-1.5 text-slate-600">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5 text-medical-600 shrink-0"></i>
+                            <span>أُدخل بواسطة: <strong id="pm-admitted-by" class="text-slate-800">-</strong></span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-slate-600">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-medical-600 shrink-0"></i>
+                            <span>وقت القبول: <strong id="pm-admitted-at" dir="ltr" class="text-slate-800">-</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تعديل الطبيب الاختصاصي المشرف -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">الطبيب الاختصاصي المشرف</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="pm-doctor-input" list="doctors-datalist" class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-medical-500 outline-none">
+                        <button type="button" onclick="updatePatientDoctor()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-xl text-sm font-bold transition">
+                            حفظ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- نقل المريض إلى سرير شاغر آخر -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">نقل المريض إلى سرير/قسم آخر</label>
+                    <div class="flex gap-2">
+                        <select id="pm-transfer-select" class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-medical-500 outline-none">
+                        </select>
+                        <button type="button" onclick="transferPatient()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-xl text-sm font-bold transition">
+                            نقل
+                        </button>
+                    </div>
+                </div>
+
+                <!-- مرحلة اختيارية: وضع المريض (قيد التخريج) أو التراجع عنها -->
+                <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                    <button type="button" id="pm-toggle-pending-btn" onclick="toggleDischargePending()" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2">
+                        <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+                        <span id="pm-toggle-pending-text">وضع المريض (قيد التخريج) لتنبيه الإسعاف</span>
+                    </button>
+                </div>
+
+                <!-- التخريج النهائي -->
+                <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2 text-xs text-emerald-900 flex items-center justify-between">
+                        <span>سيُسجَّل التخريج باسم: <strong id="pm-discharged-by-label">-</strong></span>
+                        <span class="font-bold" dir="ltr" id="pm-discharge-clock">----/--/--</span>
+                    </div>
+                    <button type="button" onclick="dischargePatient()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>تأكيد التخريج النهائي وتحرير السرير</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. نافذة إدارة الأطباء الاختصاصيين -->
+    <div id="doctors-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="stethoscope" class="w-5 h-5 text-medical-400"></i>
+                    <h3 class="font-bold text-base">قائمة الأطباء الاختصاصيين</h3>
+                </div>
+                <button onclick="closeModal('doctors-modal')" class="text-slate-300 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <form onsubmit="addNewDoctor(event)" class="flex gap-2">
+                    <input type="text" id="new-doctor-name" required placeholder="اسم الطبيب (مثال: د. طارق العلي)" class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-medical-500 outline-none">
+                    <button type="submit" class="bg-medical-600 hover:bg-medical-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition">إضافة</button>
+                </form>
+                <div class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl" id="doctors-list-container">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. نافذة تأكيد التفريغ الشامل - المرحلة الأولى -->
+    <div id="reset-step1-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4 border-2 border-rose-200">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-bold text-lg text-slate-900">تحذير: تفريغ جميع الأسرّة!</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+                أنت على وشك مسح بيانات <strong>جميع المرضى الحاليين</strong> في كافة الأقسام (56 سريراً) دفعة واحدة. هذه العملية تؤثر على جميع أجهزة الفريق الطبي.
+            </p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal('reset-step1-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إلغاء</button>
+                <button onclick="proceedToResetStep2()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">متابعة للتأكيد الثاني</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. نافذة تأكيد التفريغ الشامل - المرحلة الثانية (كتابة كلمة التأكيد) -->
+    <div id="reset-step2-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 border-2 border-rose-500">
+            <div class="flex items-center gap-2 text-rose-600 font-extrabold text-base">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                <span>التأكيد النهائي لتفريغ الأسرّة</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                لمنع الضغط بالخطأ، يُرجى كتابة كلمة <strong class="text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded">تفريغ</strong> في المربع أدناه لتفعيل زر المسح:
+            </p>
+            <input type="text" id="reset-confirm-word-input" oninput="validateResetConfirmWord()" placeholder="اكتب كلمة: تفريغ" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-center font-bold focus:ring-2 focus:ring-rose-500 outline-none">
+            <div class="flex gap-3 pt-1">
+                <button onclick="closeModal('reset-step2-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إلغاء</button>
+                <button id="final-reset-execute-btn" disabled onclick="executeResetData()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm opacity-40 cursor-not-allowed transition">
+                    تأكيد المسح النهائي
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. نافذة إعدادات الربط السحابي (Google Sheets) -->
+    <div id="cloud-settings-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="bg-emerald-700 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="cloud" class="w-5 h-5"></i>
+                    <h3 class="font-bold text-base">الربط السحابي المباشر (Google Sheets)</h3>
+                </div>
+                <button onclick="closeModal('cloud-settings-modal')" class="text-emerald-100 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-900 space-y-1.5 leading-relaxed">
+                    <p class="font-bold text-sm">ربط التطبيق بملف Google Sheets:</p>
+                    <p>1. الصق رابط <strong>Web App URL</strong> من Google Apps Script واضغط <strong>حفظ والاتصال</strong>.</p>
+                    <p>2. ستتزامن الأسرّة الـ 56 وحالات "قيد التخريج" كل 5 ثوانٍ بين جميع الهواتف.</p>
+                </div>
+
+                <form onsubmit="saveGoogleSheetsUrl(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">رابط Google Apps Script (Web App URL)</label>
+                        <input type="url" id="gs-url-input" dir="ltr" placeholder="https://script.google.com/macros/s/...../exec" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            <span>حفظ والاتصال بالسحابة</span>
+                        </button>
+                        <button type="button" onclick="disconnectGoogleSheets()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                            فصل الربط
+                        </button>
+                    </div>
+                </form>
+
+                <!-- مشاركة الرابط الجاهز للفريق -->
+                <div id="share-link-box" class="hidden pt-4 border-t border-slate-200 space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">رابط المشاركة الجاهز لباقي الفريق الطبي (واتساب):</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="shareable-app-url" readonly dir="ltr" class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-[11px] font-mono text-slate-700 outline-none">
+                        <button type="button" onclick="copyShareableUrl()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>نسخ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار Toast منبثق -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- المنطق البرمجي والمزامنة                   -->
+    <!-- ========================================== -->
+    <script>
+        const LOCAL_STORAGE_KEY = 'hospital_beds_local_v3';
+        const GS_URL_STORAGE_KEY = 'hospital_gs_webapp_url';
+        const SAVED_DIAGNOSES_KEY = 'hospital_saved_diagnoses_v1';
+        const SAVED_PATIENTS_KEY = 'hospital_saved_patients_v1';
+
+        let syncIntervalTimer = null;
+        let isFetchingNow = false;
+
+        // قائمة تشخيصات طبية أولية شائعة للإكمال التلقائي
+        const INITIAL_DIAGNOSES = [
+            'التهاب القصيبات الشعرية',
+            'التهاب رئة (ذات رئة)',
+            'التهاب معدة وأمعاء حاد',
+            'التهاب سحايا',
+            'التهاب مجاري بولية',
+            'يرقان وليدي',
+            'خداجة ونقص وزن الولادة',
+            'عسرة تنفسية عند الوليد',
+            'سوء تغذية حاد شديد',
+            'ربو / وزيز تنفسي',
+            'تجفاف متوسط إلى شديد',
+            'اختلاج حروري'
+        ];
+
+        const DEFAULT_DOCTORS = [
+            'د. سامر الحلبي (أطفال)',
+            'د. ريم السالم (حديثي الولادة)',
+            'د. طارق المنصور (عناية مشددة)',
+            'د. ليلى الشامي (تغذية علاجية)',
+            'د. عمر الفاروق (داخلية أطفال)'
+        ];
+
+        // الحالة العامة للتطبيق
+        window.appState = {
+            beds: [],
+            doctors: [],
+            diagnoses: [],
+            patientNamesHistory: [],
+            logs: [],
+            activeTab: 'all',
+            selectedDoctor: 'all',
+            statusFilter: 'all', // 'all' | 'vacant' | 'occupied' | 'pending_discharge'
+            staffName: sessionStorage.getItem('hospital_staff_name') || '',
+            gsUrl: ''
+        };
+
+        // ==========================================
+        // 1. التاريخ الميلادي والتوقيت بدون ثوانٍ
+        // ==========================================
+        function getGregorianTimestamp(dateObj = new Date()) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            
+            let hours = dateObj.getHours();
+            const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'م' : 'ص';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            const strHours = String(hours).padStart(2, '0');
+
+            return {
+                dateOnly: `${year}/${month}/${day}`,
+                timeOnly: `${strHours}:${minutes} ${ampm}`,
+                full: `${year}/${month}/${day} - ${strHours}:${minutes} ${ampm}`,
+                epoch: dateObj.getTime()
+            };
+        }
+
+        // ==========================================
+        // 2. إدارة الإكمال التلقائي وحفظ المدخلات
+        // ==========================================
+        function loadAutocompleteHistories() {
+            try {
+                const savedDiag = JSON.parse(localStorage.getItem(SAVED_DIAGNOSES_KEY) || '[]');
+                window.appState.diagnoses = [...new Set([...INITIAL_DIAGNOSES, ...savedDiag])];
+            } catch (e) {
+                window.appState.diagnoses = [...INITIAL_DIAGNOSES];
+            }
+
+            try {
+                window.appState.patientNamesHistory = JSON.parse(localStorage.getItem(SAVED_PATIENTS_KEY) || '[]');
+            } catch (e) {
+                window.appState.patientNamesHistory = [];
+            }
+            updateAutocompleteDatalists();
+        }
+
+        function saveDiagnosisToHistory(diagnosisText) {
+            const clean = diagnosisText.trim();
+            if (!clean) return;
+            if (!window.appState.diagnoses.includes(clean)) {
+                window.appState.diagnoses.unshift(clean);
+                localStorage.setItem(SAVED_DIAGNOSES_KEY, JSON.stringify(window.appState.diagnoses));
+                updateAutocompleteDatalists();
+            }
+        }
+
+        function savePatientNameToHistory(patientName) {
+            const clean = patientName.trim();
+            if (!clean) return;
+            if (!window.appState.patientNamesHistory.includes(clean)) {
+                window.appState.patientNamesHistory.unshift(clean);
+                if (window.appState.patientNamesHistory.length > 100) {
+                    window.appState.patientNamesHistory.pop();
+                }
+                localStorage.setItem(SAVED_PATIENTS_KEY, JSON.stringify(window.appState.patientNamesHistory));
+                updateAutocompleteDatalists();
+            }
+        }
+
+        function updateAutocompleteDatalists() {
+            const diagList = document.getElementById('diagnoses-datalist');
+            if (diagList) {
+                diagList.innerHTML = window.appState.diagnoses.map(d => `<option value="${d}">`).join('');
+            }
+            const docList = document.getElementById('doctors-datalist');
+            if (docList) {
+                docList.innerHTML = window.appState.doctors.map(d => `<option value="${d}">`).join('');
+            }
+            const patList = document.getElementById('patients-datalist');
+            if (patList) {
+                patList.innerHTML = window.appState.patientNamesHistory.map(p => `<option value="${p}">`).join('');
+            }
+        }
+
+        // عرض اقتراحات الإكمال التلقائي الفورية للتشخيص (مفيد جداً للهواتف)
+        window.showDiagnosisSuggestions = function(query) {
+            const box = document.getElementById('diagnosis-suggestions-box');
+            if (!box) return;
+            const q = query.trim().toLowerCase();
+            if (!q) {
+                box.classList.add('hidden');
+                return;
+            }
+            const matches = window.appState.diagnoses.filter(d => d.toLowerCase().includes(q) && d.toLowerCase() !== q).slice(0, 6);
+            if (matches.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.innerHTML = matches.map(m => `
+                <button type="button" onclick="applyDiagnosisSuggestion('${m.replace(/'/g, "\\'")}')" class="text-xs bg-white hover:bg-medical-600 hover:text-white text-medical-800 border border-medical-200 px-2.5 py-1 rounded-lg font-semibold transition">
+                    ${m}
+                </button>
+            `).join('');
+            box.classList.remove('hidden');
+        };
+
+        window.applyDiagnosisSuggestion = function(text) {
+            document.getElementById('adm-diagnosis').value = text;
+            document.getElementById('diagnosis-suggestions-box').classList.add('hidden');
+        };
+
+        // ==========================================
+        // 3. بناء هيكل الأسرّة الـ 56 (بما فيها الإقامة المؤقتة)
+        // ==========================================
+        function createInitialBedsStructure() {
+            const beds = [];
+            let orderIndex = 1;
+
+            // 1. الجناح - داخلية: 16 سرير (8 غرف × سريرين: أ، ب)
+            for (let room = 1; room <= 8; room++) {
+                ['أ', 'ب'].forEach(letter => {
+                    beds.push({
+                        id: `ward_int_r${room}_${letter}`,
+                        order: orderIndex++,
+                        dept: 'ward_internal',
+                        deptName: 'الجناح - داخلية',
+                        room: `غرفة ${room}`,
+                        bedLabel: `سرير ${letter}`,
+                        fullLocation: `الجناح (داخلية) - غرفة ${room} / سرير ${letter}`,
+                        patient: null
+                    });
+                });
+            }
+
+            // 2. الجناح - سوء تغذية: 6 أسرّة (غرفة 9 و 10 × 3 أسرّة: أ، ب، ج)
+            for (let room = 9; room <= 10; room++) {
+                ['أ', 'ب', 'ج'].forEach(letter => {
+                    beds.push({
+                        id: `ward_mal_r${room}_${letter}`,
+                        order: orderIndex++,
+                        dept: 'ward_malnutrition',
+                        deptName: 'الجناح - سوء تغذية',
+                        room: `غرفة ${room}`,
+                        bedLabel: `سرير ${letter}`,
+                        fullLocation: `الجناح (سوء تغذية) - غرفة ${room} / سرير ${letter}`,
+                        patient: null
+                    });
+                });
+            }
+
+            // 3. الجناح - الإقامة المؤقتة: 3 أسرّة (أ، ب، ج)
+            ['أ', 'ب', 'ج'].forEach(letter => {
+                beds.push({
+                    id: `ward_temp_r11_${letter}`,
+                    order: orderIndex++,
+                    dept: 'ward_temporary',
+                    deptName: 'الجناح - الإقامة المؤقتة',
+                    room: 'غرفة الإقامة المؤقتة',
+                    bedLabel: `سرير ${letter}`,
+                    fullLocation: `الجناح (الإقامة المؤقتة) - سرير ${letter}`,
+                    patient: null
+                });
+            });
+
+            // 4. قسم الحواضن: 23 حاضنة
+            for (let i = 1; i <= 23; i++) {
+                beds.push({
+                    id: `inc_${i}`,
+                    order: orderIndex++,
+                    dept: 'incubators',
+                    deptName: 'قسم الحواضن',
+                    room: 'صالة الحواضن',
+                    bedLabel: `حاضنة ${i}`,
+                    fullLocation: `قسم الحواضن - حاضنة ${i}`,
+                    patient: null
+                });
+            }
+
+            // 5. قسم العناية: 8 حواضن
+            for (let i = 1; i <= 8; i++) {
+                beds.push({
+                    id: `icu_${i}`,
+                    order: orderIndex++,
+                    dept: 'icu',
+                    deptName: 'قسم العناية',
+                    room: 'العناية المشددة',
+                    bedLabel: `حاضنة عناية ${i}`,
+                    fullLocation: `قسم العناية - حاضنة عناية ${i}`,
+                    patient: null
+                });
+            }
+
+            return beds;
+        }
+
+        // ==========================================
+        // 4. الربط السحابي (Google Sheets) والتخزين المحلي
+        // ==========================================
+        function resolveGoogleSheetsUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const apiFromQuery = urlParams.get('api');
+            if (apiFromQuery && apiFromQuery.startsWith('https://script.google.com/')) {
+                localStorage.setItem(GS_URL_STORAGE_KEY, apiFromQuery);
+                return apiFromQuery;
+            }
+            return localStorage.getItem(GS_URL_STORAGE_KEY) || '';
+        }
+
+        function updateConnectionBadge(status, text) {
+            const badge = document.getElementById('connection-status-badge');
+            if (!badge) return;
+            if (status === 'connected') {
+                badge.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-emerald-700 font-bold">${text || 'متصل بالسحابة (مزامنة حية)'}</span>
+                `;
+            } else if (status === 'syncing') {
+                badge.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+                    <span class="text-amber-700 font-semibold">${text || 'جاري المزامنة...'}</span>
+                `;
+            } else {
+                badge.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    <span class="text-slate-600 font-semibold">${text || 'وضع محلي (اضغط أيقونة السحابة للربط)'}</span>
+                `;
+            }
+        }
+
+        function loadLocalFallbackData() {
+            const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    window.appState.beds = parsed.beds || createInitialBedsStructure();
+                    // التأكد من وجود أسرّة الإقامة المؤقتة إذا كانت البيانات قديمة
+                    if (!window.appState.beds.some(b => b.dept === 'ward_temporary')) {
+                        const tempBeds = createInitialBedsStructure().filter(b => b.dept === 'ward_temporary');
+                        window.appState.beds.splice(22, 0, ...tempBeds);
+                    }
+                    window.appState.doctors = parsed.doctors || [...DEFAULT_DOCTORS];
+                    window.appState.logs = parsed.logs || [];
+                    updateAutocompleteDatalists();
+                    return;
+                } catch (e) {}
+            }
+            window.appState.beds = createInitialBedsStructure();
+            window.appState.doctors = [...DEFAULT_DOCTORS];
+            window.appState.logs = [{
+                type: 'info',
+                performedBy: 'النظام',
+                summary: 'تم تجهيز 56 سريراً وحاضنة (شاملة فرع الإقامة المؤقتة) بالتاريخ الميلادي.',
+                timestamp: getGregorianTimestamp().full,
+                epoch: Date.now()
+            }];
+            saveLocalFallbackData();
+            updateAutocompleteDatalists();
+        }
+
+        function saveLocalFallbackData() {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                beds: window.appState.beds,
+                doctors: window.appState.doctors,
+                logs: window.appState.logs
+            }));
+        }
+
+        async function fetchFromGoogleSheets(isManual = false) {
+            if (!window.appState.gsUrl || isFetchingNow) return;
+            isFetchingNow = true;
+            const syncIcon = document.querySelector('#manual-sync-btn i');
+            if (isManual && syncIcon) syncIcon.classList.add('animate-spin');
+
+            try {
+                const response = await fetch(window.appState.gsUrl, { method: 'GET', redirect: 'follow' });
+                if (!response.ok) throw new Error('Network error');
+                const data = await response.json();
+
+                if (data && data.status === 'ok' && Array.isArray(data.beds)) {
+                    data.beds.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+                    if (window.appState.logs.length > 0 && data.logs && data.logs.length > 0) {
+                        const prevLatestEpoch = window.appState.logs[0].epoch || 0;
+                        const newLatest = data.logs[0];
+                        if ((newLatest.epoch || 0) > prevLatestEpoch && newLatest.performedBy !== window.appState.staffName) {
+                            showToast(`تحديث من (${newLatest.performedBy}): ${newLatest.summary}`, newLatest.type);
+                        }
+                    }
+
+                    window.appState.beds = data.beds;
+                    window.appState.logs = data.logs || [];
+                    if (data.doctors && data.doctors.length > 0) {
+                        window.appState.doctors = data.doctors;
+                    }
+                    updateAutocompleteDatalists();
+                    updateConnectionBadge('connected');
+                    renderAll();
+                }
+            } catch (err) {
+                console.error('Sync Error:', err);
+                updateConnectionBadge('offline', 'تعذر الاتصال بالسحابة — تحقق من الإنترنت');
+            } finally {
+                isFetchingNow = false;
+                if (syncIcon) syncIcon.classList.remove('animate-spin');
+            }
+        }
+
+        async function postToGoogleSheets(payload) {
+            if (!window.appState.gsUrl) return false;
+            updateConnectionBadge('syncing', 'جاري حفظ التحديث...');
+            try {
+                await fetch(window.appState.gsUrl, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                await fetchFromGoogleSheets(false);
+                return true;
+            } catch (err) {
+                showToast('حدث خطأ أثناء المزامنة مع السحابة', 'info');
+                updateConnectionBadge('offline', 'فشل إرسال التحديث للسحابة');
+                return false;
+            }
+        }
+
+        window.manualSyncNow = function() {
+            if (window.appState.gsUrl) {
+                fetchFromGoogleSheets(true);
+                showToast('جاري تحديث البيانات...', 'info');
+            } else {
+                openCloudSettingsModal();
+            }
+        };
+
+        function startSyncEngine() {
+            if (syncIntervalTimer) clearInterval(syncIntervalTimer);
+            window.appState.gsUrl = resolveGoogleSheetsUrl();
+
+            if (window.appState.gsUrl) {
+                updateConnectionBadge('syncing', 'جاري الاتصال بالسحابة...');
+                fetchFromGoogleSheets(true);
+                syncIntervalTimer = setInterval(() => fetchFromGoogleSheets(false), 5000);
+            } else {
+                updateConnectionBadge('offline');
+                loadLocalFallbackData();
+                renderAll();
+            }
+        }
+
+        // ==========================================
+        // 5. زر الانتقال المباشر للشواغر المتاحة حالياً
+        // ==========================================
+        window.scrollToVacancies = function() {
+            const target = document.getElementById('er-vacancies-card');
+            if (!target) return;
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.remove('highlight-vacancies');
+            void target.offsetWidth; // إعادة تشغيل الحركة
+            target.classList.add('highlight-vacancies');
+        };
+
+        // ==========================================
+        // 6. الفلترة المتقدمة (الأطباء الاختصاصيون + الحالة)
+        // ==========================================
+        window.selectDoctorFilter = function(docName) {
+            window.appState.selectedDoctor = docName;
+            renderDoctorFilterPills();
+            renderBeds();
+        };
+
+        window.setStatusFilter = function(status) {
+            window.appState.statusFilter = status;
+            document.querySelectorAll('.status-btn').forEach(btn => {
+                if (btn.dataset.status === status) {
+                    btn.className = 'status-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition flex items-center gap-1';
+                } else {
+                    btn.className = 'status-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white/60 transition flex items-center gap-1';
+                }
+            });
+            renderBeds();
+        };
+
+        function renderDoctorFilterPills() {
+            const container = document.getElementById('doctor-pills-container');
+            const clearBtn = document.getElementById('clear-doctor-filter-btn');
+            if (!container) return;
+
+            if (window.appState.selectedDoctor !== 'all') {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            // جمع كل الأطباء (المسجلين في القائمة + أي طبيب موجود حالياً على سرير)
+            const activeDoctorsOnBeds = window.appState.beds
+                .filter(b => b.patient && b.patient.doctor)
+                .map(b => b.patient.doctor);
+            const allDoctors = [...new Set([...window.appState.doctors, ...activeDoctorsOnBeds])];
+
+            const totalOccupied = window.appState.beds.filter(b => b.patient !== null).length;
+
+            let html = `
+                <button onclick="selectDoctorFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    window.appState.selectedDoctor === 'all'
+                        ? 'bg-medical-600 text-white shadow-xs'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:border-medical-400'
+                }">
+                    <span>جميع الاختصاصيين</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] ${
+                        window.appState.selectedDoctor === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                    }">${totalOccupied}</span>
+                </button>
+            `;
+
+            allDoctors.forEach(doc => {
+                const count = window.appState.beds.filter(b => b.patient && b.patient.doctor === doc).length;
+                const isSelected = window.appState.selectedDoctor === doc;
+                const shortName = doc.split('(')[0].trim();
+
+                html += `
+                    <button onclick="selectDoctorFilter('${doc.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                        isSelected
+                            ? 'bg-medical-700 text-white shadow-sm ring-2 ring-medical-400'
+                            : 'bg-white text-slate-700 border border-slate-200 hover:border-medical-400'
+                    }">
+                        <span>${shortName}</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                            isSelected
+                                ? 'bg-white text-medical-800'
+                                : (count > 0 ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-400')
+                        }">${count}</span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // ==========================================
+        // 7. دوال العرض والتحديث (Rendering)
+        // ==========================================
+        window.renderAll = function() {
+            renderSummaryCards();
+            renderDoctorFilterPills();
+            renderDoctorsManagementList();
+            renderBeds();
+            renderActivityLog();
+            lucide.createIcons();
+        };
+
+        function renderSummaryCards() {
+            const departments = [
+                { id: 'ward_internal', title: 'الجناح - داخلية', subtitle: '8 غرف (16 سرير)', icon: 'bed-double' },
+                { id: 'ward_malnutrition', title: 'الجناح - سوء تغذية', subtitle: 'غرفتان (6 أسرّة)', icon: 'heart-pulse' },
+                { id: 'ward_temporary', title: 'الإقامة المؤقتة', subtitle: 'تابع للجناح (3 أسرّة)', icon: 'clock' },
+                { id: 'incubators', title: 'قسم الحواضن', subtitle: '23 حاضنة أطفال', icon: 'baby' },
+                { id: 'icu', title: 'قسم العناية', subtitle: '8 حواضن عناية', icon: 'activity' }
+            ];
+
+            const container = document.getElementById('summary-cards');
+            const erQuickStats = document.getElementById('er-quick-stats');
+            container.innerHTML = '';
+            erQuickStats.innerHTML = '';
+
+            let totalVacantAll = 0;
+
+            departments.forEach(dept => {
+                const deptBeds = window.appState.beds.filter(b => b.dept === dept.id);
+                const total = deptBeds.length || (dept.id === 'ward_internal' ? 16 : dept.id === 'ward_malnutrition' ? 6 : dept.id === 'ward_temporary' ? 3 : dept.id === 'incubators' ? 23 : 8);
+                const occupied = deptBeds.filter(b => b.patient !== null).length;
+                const vacant = Math.max(0, total - occupied);
+                totalVacantAll += vacant;
+                const occupancyRate = total > 0 ? Math.round((occupied / total) * 100) : 0;
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition cursor-pointer';
+                card.onclick = () => setActiveTab(dept.id);
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-2">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm">${dept.title}</h3>
+                            <p class="text-[11px] text-slate-500">${dept.subtitle}</p>
+                        </div>
+                        <div class="p-2 rounded-xl bg-medical-50 text-medical-600">
+                            <i data-lucide="${dept.icon}" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-end justify-between mt-3">
+                        <div>
+                            <span class="text-2xl font-extrabold ${vacant > 0 ? 'text-emerald-600' : 'text-rose-600'}">${vacant}</span>
+                            <span class="text-[11px] font-bold text-slate-500 mr-1">شاغر</span>
+                        </div>
+                        <div class="text-left text-[11px]">
+                            <span class="text-slate-600 font-semibold">${occupied} / ${total}</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-500 ${vacant === 0 ? 'bg-rose-500' : 'bg-medical-500'}" style="width: ${occupancyRate}%"></div>
+                    </div>
+                `;
+                container.appendChild(card);
+
+                const miniStat = document.createElement('div');
+                miniStat.className = 'bg-white/10 backdrop-blur-sm rounded-xl p-2.5 border border-white/10';
+                miniStat.innerHTML = `
+                    <div class="text-[11px] text-medical-100 truncate">${dept.title.replace('الجناح - ', '')}</div>
+                    <div class="text-lg font-extrabold mt-0.5 ${vacant > 0 ? 'text-emerald-300' : 'text-rose-300'}">
+                        ${vacant} <span class="text-[10px] font-normal text-white/80">شاغر</span>
+                    </div>
+                `;
+                erQuickStats.appendChild(miniStat);
+            });
+
+            // تحديث عداد الشواغر في الزر العلوي
+            const topVacantBadge = document.getElementById('top-total-vacant-badge');
+            if (topVacantBadge) topVacantBadge.textContent = totalVacantAll;
+
+            // تحديث عداد وحالات "قيد التخريج"
+            const pendingBeds = window.appState.beds.filter(b => b.patient && b.patient.dischargePending);
+            const pendingCountEl = document.getElementById('pending-discharge-filter-count');
+            if (pendingCountEl) pendingCountEl.textContent = pendingBeds.length;
+
+            const erPendingBox = document.getElementById('er-pending-discharge-box');
+            const erPendingList = document.getElementById('er-pending-list');
+            if (pendingBeds.length > 0) {
+                erPendingBox.classList.remove('hidden');
+                erPendingList.innerHTML = pendingBeds.map(b => 
+                    `<li><strong>${b.fullLocation}</strong> (${b.patient.name})</li>`
+                ).join('');
+            } else {
+                erPendingBox.classList.add('hidden');
+            }
+        }
+
+        function renderDoctorsManagementList() {
+            const listContainer = document.getElementById('doctors-list-container');
+            if (!listContainer) return;
+            listContainer.innerHTML = window.appState.doctors.map((doc, idx) => `
+                <div class="flex items-center justify-between px-4 py-2.5 text-sm">
+                    <span class="font-semibold text-slate-700">${doc}</span>
+                    <button onclick="removeDoctor(${idx})" class="text-rose-500 hover:text-rose-700 p-1 rounded" title="حذف">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.setActiveTab = function(tabId) {
+            window.appState.activeTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-medical-700 shadow-sm';
+                } else {
+                    btn.className = 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+                }
+            });
+            renderBeds();
+        };
+
+        window.renderBeds = function() {
+            const container = document.getElementById('beds-container');
+            if (window.appState.beds.length === 0) return;
+
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const doctorFilter = window.appState.selectedDoctor;
+            const statusFilter = window.appState.statusFilter;
+
+            container.innerHTML = '';
+
+            const sectionsToRender = [
+                { id: 'ward_internal', title: 'الجناح - فرع الداخلية', badge: '8 غرف • 16 سرير', isRoomGrouped: true },
+                { id: 'ward_malnutrition', title: 'الجناح - فرع سوء التغذية', badge: 'غرفتان • 6 أسرّة', isRoomGrouped: true },
+                { id: 'ward_temporary', title: 'الجناح - فرع الإقامة المؤقتة', badge: 'غرفة واحدة • 3 أسرّة', isRoomGrouped: true },
+                { id: 'incubators', title: 'قسم الحواضن', badge: '23 حاضنة', isRoomGrouped: false },
+                { id: 'icu', title: 'قسم العناية المشددة', badge: '8 حواضن عناية', isRoomGrouped: false }
+            ].filter(sec => window.appState.activeTab === 'all' || window.appState.activeTab === sec.id);
+
+            let totalDisplayedBeds = 0;
+
+            sectionsToRender.forEach(sec => {
+                let secBeds = window.appState.beds.filter(b => b.dept === sec.id);
+
+                secBeds = secBeds.filter(b => {
+                    // فلتر الحالة
+                    if (statusFilter === 'vacant' && b.patient !== null) return false;
+                    if (statusFilter === 'occupied' && b.patient === null) return false;
+                    if (statusFilter === 'pending_discharge' && (!b.patient || !b.patient.dischargePending)) return false;
+
+                    // فلتر الطبيب الاختصاصي
+                    if (doctorFilter !== 'all' && (!b.patient || b.patient.doctor !== doctorFilter)) return false;
+
+                    // فلتر البحث النصي
+                    if (searchQuery) {
+                        const matchLocation = b.fullLocation.toLowerCase().includes(searchQuery);
+                        const matchPatient = b.patient && (
+                            b.patient.name.toLowerCase().includes(searchQuery) ||
+                            b.patient.diagnosis.toLowerCase().includes(searchQuery) ||
+                            b.patient.doctor.toLowerCase().includes(searchQuery) ||
+                            (b.patient.admittedBy && b.patient.admittedBy.toLowerCase().includes(searchQuery))
+                        );
+                        if (!matchLocation && !matchPatient) return false;
+                    }
+                    return true;
+                });
+
+                if (secBeds.length === 0) return;
+                totalDisplayedBeds += secBeds.length;
+
+                const sectionEl = document.createElement('div');
+                sectionEl.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden';
+
+                const vacantCount = window.appState.beds.filter(b => b.dept === sec.id && !b.patient).length;
+                const totalCount = window.appState.beds.filter(b => b.dept === sec.id).length;
+
+                sectionEl.innerHTML = `
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <h2 class="font-bold text-base sm:text-lg text-slate-800">${sec.title}</h2>
+                            <span class="text-xs font-semibold bg-slate-200/70 text-slate-700 px-2.5 py-0.5 rounded-lg">${sec.badge}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-bold">
+                            <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">الشواغر: ${vacantCount} من ${totalCount}</span>
+                        </div>
+                    </div>
+                    <div class="p-4 sm:p-5" id="sec-body-${sec.id}"></div>
+                `;
+
+                container.appendChild(sectionEl);
+                const bodyEl = sectionEl.querySelector(`#sec-body-${sec.id}`);
+
+                if (sec.isRoomGrouped) {
+                    const rooms = [...new Set(secBeds.map(b => b.room))];
+                    const roomsGrid = document.createElement('div');
+                    roomsGrid.className = `grid grid-cols-1 ${rooms.length === 1 ? 'md:grid-cols-1' : 'md:grid-cols-2'} gap-4`;
+
+                    rooms.forEach(roomName => {
+                        const roomBeds = secBeds.filter(b => b.room === roomName);
+                        const roomCard = document.createElement('div');
+                        roomCard.className = 'border border-slate-200 rounded-xl p-3.5 bg-slate-50/40';
+                        roomCard.innerHTML = `
+                            <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-200/70">
+                                <span class="font-bold text-sm text-slate-700 flex items-center gap-1.5">
+                                    <i data-lucide="door-open" class="w-4 h-4 text-medical-600"></i>
+                                    ${roomName}
+                                </span>
+                                <span class="text-xs text-slate-400">${roomBeds.length} أسرّة</span>
+                            </div>
+                            <div class="grid grid-cols-1 ${roomBeds.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2.5">
+                                ${roomBeds.map(bed => createBedCardHTML(bed)).join('')}
+                            </div>
+                        `;
+                        roomsGrid.appendChild(roomCard);
+                    });
+
+                    bodyEl.appendChild(roomsGrid);
+                } else {
+                    const grid = document.createElement('div');
+                    grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3';
+                    grid.innerHTML = secBeds.map(bed => createBedCardHTML(bed)).join('');
+                    bodyEl.appendChild(grid);
+                }
+            });
+
+            if (totalDisplayedBeds === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+                        <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
+                            <i data-lucide="search-x" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-800 text-lg">لا توجد أسرّة مطابقة للفلتر المحدد</h3>
+                        <p class="text-sm text-slate-500">يمكنك إعادة تعيين الفلتر لعرض جميع الأسرّة.</p>
+                        <button onclick="resetAllFilters()" class="bg-medical-600 text-white px-4 py-2 rounded-xl text-xs font-bold">إظهار الكل</button>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        };
+
+        window.resetAllFilters = function() {
+            document.getElementById('search-input').value = '';
+            window.appState.selectedDoctor = 'all';
+            window.appState.statusFilter = 'all';
+            setActiveTab('all');
+            setStatusFilter('all');
+            renderDoctorFilterPills();
+        };
+
+        function createBedCardHTML(bed) {
+            if (!bed.patient) {
+                return `
+                    <div onclick="openAdmissionModal('${bed.dept}', '${bed.id}')" 
+                         class="bed-card cursor-pointer rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/60 hover:bg-emerald-100/80 p-3 flex flex-col justify-between min-h-[125px] group">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-emerald-800">${bed.bedLabel}</span>
+                            <span class="bg-emerald-200/80 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded-full">شاغر</span>
+                        </div>
+                        <div class="my-2 flex flex-col items-center justify-center text-emerald-700 group-hover:scale-105 transition">
+                            <i data-lucide="plus-circle" class="w-5 h-5 mb-1"></i>
+                            <span class="text-xs font-bold">إدخال مريض</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const isPending = Boolean(bed.patient.dischargePending);
+                const isIcu = bed.dept === 'icu';
+
+                let cardTheme = 'border-sky-200 bg-sky-50/70 hover:border-sky-400';
+                let badgeTheme = 'bg-sky-100 text-sky-800';
+                let badgeLabel = 'مشغول';
+
+                if (isPending) {
+                    cardTheme = 'border-amber-400 bg-amber-50/90 hover:border-amber-500 ring-1 ring-amber-300';
+                    badgeTheme = 'bg-amber-200 text-amber-950';
+                    badgeLabel = '⏳ قيد التخريج';
+                } else if (isIcu) {
+                    cardTheme = 'border-rose-200 bg-rose-50/70 hover:border-rose-400';
+                    badgeTheme = 'bg-rose-100 text-rose-800';
+                }
+
+                // استخراج الوقت بدون ثوانٍ للعرض المختصر
+                const admittedTimeOnly = (bed.patient.admittedAt || '').split('-').pop().trim();
+
+                return `
+                    <div onclick="openPatientModal('${bed.id}')" 
+                         class="bed-card cursor-pointer rounded-xl border ${cardTheme} p-3 flex flex-col justify-between min-h-[125px] shadow-xs">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-xs font-extrabold text-slate-800">${bed.bedLabel}</span>
+                            <span class="${badgeTheme} text-[10px] font-bold px-2 py-0.5 rounded-full">${badgeLabel}</span>
+                        </div>
+                        
+                        <div class="space-y-0.5">
+                            <p class="font-bold text-sm text-slate-900 truncate" title="${bed.patient.name}">${bed.patient.name}</p>
+                            <p class="text-[11px] text-slate-600 truncate" title="${bed.patient.diagnosis}">${bed.patient.diagnosis}</p>
+                        </div>
+
+                        <div class="mt-2 pt-1.5 border-t border-slate-200/70 space-y-1">
+                            <div class="flex items-center gap-1 text-[11px] font-bold text-medical-800 truncate" title="الطبيب المشرف: ${bed.patient.doctor}">
+                                <i data-lucide="stethoscope" class="w-3 h-3 shrink-0"></i>
+                                <span class="truncate">${bed.patient.doctor.split('(')[0]}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500">
+                                <span class="truncate max-w-[60%]" title="أُدخل بواسطة: ${bed.patient.admittedBy || '-'}">${bed.patient.admittedBy || '-'}</span>
+                                <span class="shrink-0 font-semibold" dir="ltr">${admittedTimeOnly}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderActivityLog() {
+            const container = document.getElementById('activity-log-list');
+            if (!window.appState.logs || window.appState.logs.length === 0) {
+                container.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">لا توجد حركات مسجلة بعد.</p>';
+                return;
+            }
+
+            container.innerHTML = window.appState.logs.map(log => {
+                let badgeColor = 'bg-slate-100 text-slate-600';
+                let icon = 'info';
+                let typeLabel = 'تحديث';
+                if (log.type === 'discharge') {
+                    badgeColor = 'bg-emerald-100 text-emerald-700';
+                    icon = 'log-out';
+                    typeLabel = 'تخريج نهائي';
+                } else if (log.type === 'pending_discharge') {
+                    badgeColor = 'bg-amber-100 text-amber-800';
+                    icon = 'clock';
+                    typeLabel = 'قيد التخريج';
+                } else if (log.type === 'admit') {
+                    badgeColor = 'bg-medical-100 text-medical-700';
+                    icon = 'user-plus';
+                    typeLabel = 'قبول جديد';
+                } else if (log.type === 'transfer') {
+                    badgeColor = 'bg-purple-100 text-purple-700';
+                    icon = 'arrow-left-right';
+                    typeLabel = 'نقل سرير';
+                }
+
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="${badgeColor} text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <i data-lucide="${icon}" class="w-3 h-3"></i>
+                                ${typeLabel}
+                            </span>
+                            <span class="text-[11px] font-bold text-slate-500" dir="ltr">${log.timestamp || ''}</span>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-800 leading-relaxed">${log.summary}</p>
+                        <div class="text-[11px] text-slate-600 bg-white px-2 py-1 rounded-lg border border-slate-100 flex items-center gap-1.5">
+                            <i data-lucide="user-check" class="w-3 h-3 text-amber-600 shrink-0"></i>
+                            <span>المنفّذ: <strong class="text-slate-900">${log.performedBy || 'غير محدد'}</strong></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 8. العمليات التفاعلية (قبول / قيد التخريج / تخريج / تفريغ مؤمّن)
+        // ==========================================
+        window.closeModal = function(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        window.showModal = function(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colors = 'bg-slate-800 text-white border-slate-700';
+            let icon = 'info';
+            if (type === 'discharge') {
+                colors = 'bg-emerald-700 text-white border-emerald-600';
+                icon = 'check-circle-2';
+            } else if (type === 'pending_discharge') {
+                colors = 'bg-amber-600 text-white border-amber-500';
+                icon = 'clock';
+            } else if (type === 'admit') {
+                colors = 'bg-medical-700 text-white border-medical-600';
+                icon = 'user-plus';
+            }
+
+            toast.className = `${colors} border px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium max-w-sm pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${icon}" class="w-5 h-5 shrink-0"></i>
+                <span class="leading-snug">${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        function ensureStaffNameBeforeAction(callback) {
+            if (!window.appState.staffName) {
+                openIdentityModal();
+                showToast('يرجى كتابة اسمك أولاً لتوثيق العملية', 'info');
+                return;
+            }
+            callback();
+        }
+
+        // نافذة قبول مريض جديد
+        window.openAdmissionModal = function(preselectedDept = null, preselectedBedId = null) {
+            ensureStaffNameBeforeAction(() => {
+                document.getElementById('admission-form').reset();
+                document.getElementById('diagnosis-suggestions-box').classList.add('hidden');
+                document.getElementById('adm-recorded-by-label').textContent = window.appState.staffName;
+                document.getElementById('adm-live-clock').textContent = getGregorianTimestamp().full;
+
+                const deptSelect = document.getElementById('adm-dept');
+                if (preselectedDept) {
+                    deptSelect.value = preselectedDept;
+                } else {
+                    const firstDeptWithVacancy = ['ward_internal', 'ward_malnutrition', 'ward_temporary', 'incubators', 'icu'].find(d => 
+                        window.appState.beds.some(b => b.dept === d && !b.patient)
+                    );
+                    if (firstDeptWithVacancy) deptSelect.value = firstDeptWithVacancy;
+                }
+
+                updateAvailableBedsDropdown(preselectedBedId);
+                showModal('admission-modal');
+            });
+        };
+
+        window.updateAvailableBedsDropdown = function(preselectedBedId = null) {
+            const dept = document.getElementById('adm-dept').value;
+            const bedSelect = document.getElementById('adm-bed');
+            const submitBtn = document.getElementById('adm-submit-btn');
+
+            const vacantBeds = window.appState.beds.filter(b => b.dept === dept && b.patient === null);
+
+            if (vacantBeds.length === 0) {
+                bedSelect.innerHTML = '<option value="">⚠️ لا توجد أسرّة شاغرة في هذا القسم!</option>';
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                bedSelect.innerHTML = vacantBeds.map(b => 
+                    `<option value="${b.id}">${b.room} - ${b.bedLabel}</option>`
+                ).join('');
+                if (preselectedBedId) bedSelect.value = preselectedBedId;
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        };
+
+        window.handleAdmissionSubmit = async function(event) {
+            event.preventDefault();
+            const name = document.getElementById('adm-name').value.trim();
+            const age = document.getElementById('adm-age').value.trim();
+            const diagnosis = document.getElementById('adm-diagnosis').value.trim();
+            const bedId = document.getElementById('adm-bed').value;
+            const doctor = document.getElementById('adm-doctor-input').value.trim();
+
+            if (!name || !diagnosis || !doctor) return;
+
+            // حفظ المدخلات الجديدة تلقائياً للإكمال التلقائي مستقبلاً
+            saveDiagnosisToHistory(diagnosis);
+            savePatientNameToHistory(name);
+            if (!window.appState.doctors.includes(doctor)) {
+                window.appState.doctors.push(doctor);
+                updateAutocompleteDatalists();
+                if (window.appState.gsUrl) {
+                    postToGoogleSheets({ action: 'update_doctors', doctors: window.appState.doctors });
+                }
+            }
+
+            const bed = window.appState.beds.find(b => b.id === bedId);
+            if (!bed || bed.patient) return;
+
+            const ts = getGregorianTimestamp();
+            const patientObj = {
+                name,
+                age,
+                diagnosis,
+                doctor,
+                admittedBy: window.appState.staffName,
+                admittedAt: ts.full,
+                dischargePending: false
+            };
+
+            const logEntry = {
+                type: 'admit',
+                performedBy: window.appState.staffName,
+                summary: `قبول المريض (${name}) في ${bed.fullLocation} — الطبيب المشرف: ${doctor}`,
+                timestamp: ts.full,
+                epoch: ts.epoch
+            };
+
+            closeModal('admission-modal');
+            bed.patient = patientObj;
+            window.appState.logs.unshift(logEntry);
+            renderAll();
+            showToast(`تم حجز ${bed.bedLabel} للمريض (${name})`, 'admit');
+
+            if (window.appState.gsUrl) {
+                await postToGoogleSheets({ action: 'update_bed', bedId, patient: patientObj, log: logEntry });
+            } else {
+                saveLocalFallbackData();
+            }
+        };
+
+        // نافذة تفاصيل المريض المشغول
+        window.openPatientModal = function(bedId) {
+            ensureStaffNameBeforeAction(() => {
+                const bed = window.appState.beds.find(b => b.id === bedId);
+                if (!bed || !bed.patient) return;
+
+                document.getElementById('pm-bed-id').value = bed.id;
+                document.getElementById('pm-location-title').textContent = `${bed.room} - ${bed.bedLabel}`;
+                document.getElementById('pm-dept-subtitle').textContent = bed.deptName;
+                
+                document.getElementById('pm-patient-name').textContent = bed.patient.name;
+                document.getElementById('pm-patient-age').textContent = bed.patient.age;
+                document.getElementById('pm-patient-diagnosis').textContent = bed.patient.diagnosis;
+                document.getElementById('pm-admitted-by').textContent = bed.patient.admittedBy || 'غير مسجل';
+                document.getElementById('pm-admitted-at').textContent = bed.patient.admittedAt || '-';
+
+                // تحديث حالة زر (قيد التخريج)
+                const isPending = Boolean(bed.patient.dischargePending);
+                const pendingBadge = document.getElementById('pm-pending-badge');
+                const toggleBtn = document.getElementById('pm-toggle-pending-btn');
+                const toggleText = document.getElementById('pm-toggle-pending-text');
+
+                if (isPending) {
+                    pendingBadge.classList.remove('hidden');
+                    toggleBtn.className = 'w-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2';
+                    toggleText.textContent = 'إلغاء حالة (قيد التخريج) وإعادته لمشغول';
+                } else {
+                    pendingBadge.classList.add('hidden');
+                    toggleBtn.className = 'w-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2';
+                    toggleText.textContent = 'وضع المريض (قيد التخريج) لتنبيه الإسعاف';
+                }
+
+                document.getElementById('pm-discharged-by-label').textContent = window.appState.staffName;
+                document.getElementById('pm-discharge-clock').textContent = getGregorianTimestamp().full;
+
+                document.getElementById('pm-doctor-input').value = bed.patient.doctor;
+
+                const transferSelect = document.getElementById('pm-transfer-select');
+                const vacantBeds = window.appState.beds.filter(b => b.patient === null);
+                if (vacantBeds.length === 0) {
+                    transferSelect.innerHTML = '<option value="">لا توجد أسرّة شاغرة للنقل</option>';
+                } else {
+                    transferSelect.innerHTML = '<option value="">-- اختر السرير الجديد --</option>' + 
+                        vacantBeds.map(b => `<option value="${b.id}">${b.fullLocation}</option>`).join('');
+                }
+
+                showModal('patient-modal');
+            });
+        };
+
+        // تبديل مرحلة (قيد التخريج)
+        window.toggleDischargePending = async function() {
+            const bedId = document.getElementById('pm-bed-id').value;
+            const bed = window.appState.beds.find(b => b.id === bedId);
+            if (!bed || !bed.patient) return;
+
+            const newState = !Boolean(bed.patient.dischargePending);
+            bed.patient.dischargePending = newState;
+
+            const ts = getGregorianTimestamp();
+            const logEntry = {
+                type: newState ? 'pending_discharge' : 'info',
+                performedBy: window.appState.staffName,
+                summary: newState
+                    ? `تجهيز تخريج المريض (${bed.patient.name}) في ${bed.fullLocation} — الحالة الآن: قيد التخريج`
+                    : `إلغاء حالة (قيد التخريج) للمريض (${bed.patient.name}) في ${bed.fullLocation}`,
+                timestamp: ts.full,
+                epoch: ts.epoch
+            };
+
+            closeModal('patient-modal');
+            window.appState.logs.unshift(logEntry);
+            renderAll();
+            showToast(
+                newState ? `تم وضع (${bed.patient.name}) في مرحلة قيد التخريج` : 'تم إلغاء مرحلة قيد التخريج',
+                newState ? 'pending_discharge' : 'info'
+            );
+
+            if (window.appState.gsUrl) {
+                await postToGoogleSheets({ action: 'update_bed', bedId, patient: bed.patient, log: logEntry });
+            } else {
+                saveLocalFallbackData();
+            }
+        };
+
+        // تعديل الطبيب المشرف
+        window.updatePatientDoctor = async function() {
+            const bedId = document.getElementById('pm-bed-id').value;
+            const newDoctor = document.getElementById('pm-doctor-input').value.trim();
+            const bed = window.appState.beds.find(b => b.id === bedId);
+            if (!bed || !bed.patient || !newDoctor || bed.patient.doctor === newDoctor) return;
+
+            if (!window.appState.doctors.includes(newDoctor)) {
+                window.appState.doctors.push(newDoctor);
+                updateAutocompleteDatalists();
+                if (window.appState.gsUrl) {
+                    postToGoogleSheets({ action: 'update_doctors', doctors: window.appState.doctors });
+                }
+            }
+
+            const ts = getGregorianTimestamp();
+            bed.patient.doctor = newDoctor;
+            const logEntry = {
+                type: 'info',
+                performedBy: window.appState.staffName,
+                summary: `تعديل الطبيب المشرف على (${bed.patient.name}) في ${bed.bedLabel} إلى ${newDoctor}`,
+                timestamp: ts.full,
+                epoch: ts.epoch
+            };
+
+            window.appState.logs.unshift(logEntry);
+            renderAll();
+            showToast('تم تحديث الطبيب المشرف', 'info');
+
+            if (window.appState.gsUrl) {
+                await postToGoogleSheets({ action: 'update_bed', bedId, patient: bed.patient, log: logEntry });
+            } else {
+                saveLocalFallbackData();
+            }
+        };
+
+        // نقل المريض
+        window.transferPatient = async function() {
+            const fromBedId = document.getElementById('pm-bed-id').value;
+            const toBedId = document.getElementById('pm-transfer-select').value;
+            if (!toBedId) return;
+
+            const fromBed = window.appState.beds.find(b => b.id === fromBedId);
+            const toBed = window.appState.beds.find(b => b.id === toBedId);
+            if (!fromBed || !fromBed.patient || !toBed || toBed.patient) return;
+
+            const ts = getGregorianTimestamp();
+            const patientData = { ...fromBed.patient };
+            const logEntry = {
+                type: 'transfer',
+                performedBy: window.appState.staffName,
+                summary: `نقل المريض (${patientData.name}) من ${fromBed.fullLocation} إلى ${toBed.fullLocation}`,
+                timestamp: ts.full,
+                epoch: ts.epoch
+            };
+
+            closeModal('patient-modal');
+            fromBed.patient = null;
+            toBed.patient = patientData;
+            window.appState.logs.unshift(logEntry);
+            renderAll();
+            showToast(`تم نقل المريض إلى ${toBed.bedLabel}`, 'info');
+
+            if (window.appState.gsUrl) {
+                await postToGoogleSheets({ action: 'transfer_bed', fromBedId, toBedId, patient: patientData, log: logEntry });
+            } else {
+                saveLocalFallbackData();
+            }
+        };
+
+        // التخريج النهائي
+        window.dischargePatient = async function() {
+            const bedId = document.getElementById('pm-bed-id').value;
+            const bed = window.appState.beds.find(b => b.id === bedId);
+            if (!bed || !bed.patient) return;
+
+            const ts = getGregorianTimestamp();
+            const patientName = bed.patient.name;
+            const locationText = bed.fullLocation;
+            const logEntry = {
+                type: 'discharge',
+                performedBy: window.appState.staffName,
+                summary: `تخريج نهائي للمريض (${patientName}) من ${locationText} — السرير شاغر الآن`,
+                timestamp: ts.full,
+                epoch: ts.epoch
+            };
+
+            closeModal('patient-modal');
+            bed.patient = null;
+            window.appState.logs.unshift(logEntry);
+            renderAll();
+            showToast(`تم تخريج (${patientName}) وتحرير ${bed.bedLabel}`, 'discharge');
+
+            if (window.appState.gsUrl) {
+                await postToGoogleSheets({ action: 'update_bed', bedId, patient: null, log: logEntry });
+            } else {
+                saveLocalFallbackData();
+            }
+        };
+
+        // ==========================================
+        // 9. حماية زر (تفريغ جميع الأسرّة) بتأكيد مزدوج
+        // ==========================================
+        window.openResetStep1Modal = function() {
+            showModal('reset-step1-modal');
+        };
+
+        window.proceedToResetStep2 = function() {
+            closeModal('reset-step1-modal');
+            const input = document.getElementById('reset-confirm-word-input');
+            const btn = document.getElementById('final-reset-execute-btn');
+            input.value = '';
+            btn.disabled = true;
+            btn.classList.add('opacity-40', 'cursor-not-allowed');
+            showModal('reset-step2-modal');
+            setTimeout(() => input.focus(), 100);
+        };
+
+        window.validateResetConfirmWord = function() {
+            const val = document.getElementById('reset-confirm-word-input').value.trim();
+            const btn = document.getElementById('final-reset-execute-btn');
+            if (val === 'تفريغ') {
+                btn.disabled = false;
+                btn.classList.remove('opacity-40', 'cursor-not-allowed');
+            } else {
+                btn.disabled = true;
+                btn.classList.add('opacity-40', 'cursor-not-allowed');
+            }
+        };
+
+        window.executeResetData = async function() {
+            closeModal('reset-step2-modal');
+            const ts = getGregorianTimestamp();
+            const logEntry = {
+                type: 'info',
+                performedBy: window.appState.staffName || 'مستخدم',
+                summary: 'تم تفريغ جميع الأسرّة الـ 56 وإعادتها لحالة الشغور',
+                timestamp: ts.full,
+                epoch: ts.epoch
+            };
+
+            window.appState.beds.forEach(b => b.patient = null);
+            window.appState.logs.unshift(logEntry);
+            renderAll();
+            showToast('تم تفريغ جميع الأسرّة بنجاح', 'info');
+
+            if (window.appState.gsUrl) {
+                await postToGoogleSheets({ action: 'reset_all', log: logEntry });
+            } else {
+                saveLocalFallbackData();
+            }
+        };
+
+        // ==========================================
+        // 10. إدارة الأطباء والهوية والربط السحابي
+        // ==========================================
+        window.openIdentityModal = function() {
+            const input = document.getElementById('identity-input');
+            const closeBtn = document.getElementById('close-identity-btn');
+            input.value = window.appState.staffName || '';
+            if (window.appState.staffName) closeBtn.classList.remove('hidden');
+            else closeBtn.classList.add('hidden');
+            showModal('identity-modal');
+            setTimeout(() => input.focus(), 100);
+        };
+
+        window.fillIdentityExample = function(text) {
+            document.getElementById('identity-input').value = text;
+        };
+
+        window.saveUserIdentity = function(event) {
+            event.preventDefault();
+            const val = document.getElementById('identity-input').value.trim();
+            if (!val) return;
+            window.appState.staffName = val;
+            sessionStorage.setItem('hospital_staff_name', val);
+            updateStaffDisplay();
+            closeModal('identity-modal');
+            showToast(`تم تسجيل اسمك: ${val}`, 'info');
+        };
+
+        function updateStaffDisplay() {
+            const display = document.getElementById('current-staff-display');
+            display.textContent = window.appState.staffName || 'سجّل اسمك';
+        }
+
+        window.openDoctorsModal = function() {
+            renderDoctorsManagementList();
+            showModal('doctors-modal');
+        };
+
+        window.addNewDoctor = async function(event) {
+            event.preventDefault();
+            const input = document.getElementById('new-doctor-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            if (!window.appState.doctors.includes(name)) {
+                window.appState.doctors.push(name);
+                updateAutocompleteDatalists();
+                renderAll();
+                showToast(`تمت إضافة ${name}`, 'info');
+                if (window.appState.gsUrl) {
+                    await postToGoogleSheets({ action: 'update_doctors', doctors: window.appState.doctors });
+                } else {
+                    saveLocalFallbackData();
+                }
+            }
+            input.value = '';
+        };
+
+        window.removeDoctor = async function(index) {
+            if (window.appState.doctors.length <= 1) {
+                showToast('يجب بقاء طبيب واحد على الأقل', 'info');
+                return;
+            }
+            window.appState.doctors = window.appState.doctors.filter((_, i) => i !== index);
+            updateAutocompleteDatalists();
+            renderAll();
+            if (window.appState.gsUrl) {
+                await postToGoogleSheets({ action: 'update_doctors', doctors: window.appState.doctors });
+            } else {
+                saveLocalFallbackData();
+            }
+        };
+
+        window.openCloudSettingsModal = function() {
+            const input = document.getElementById('gs-url-input');
+            const shareBox = document.getElementById('share-link-box');
+            const shareInput = document.getElementById('shareable-app-url');
+
+            input.value = window.appState.gsUrl || '';
+            if (window.appState.gsUrl) {
+                const baseUrl = window.location.href.split('?')[0];
+                shareInput.value = `${baseUrl}?api=${encodeURIComponent(window.appState.gsUrl)}`;
+                shareBox.classList.remove('hidden');
+            } else {
+                shareBox.classList.add('hidden');
+            }
+            showModal('cloud-settings-modal');
+        };
+
+        window.saveGoogleSheetsUrl = function(event) {
+            event.preventDefault();
+            const url = document.getElementById('gs-url-input').value.trim();
+            if (!url) return;
+            localStorage.setItem(GS_URL_STORAGE_KEY, url);
+            window.appState.gsUrl = url;
+            closeModal('cloud-settings-modal');
+            showToast('تم حفظ رابط Google Sheets', 'discharge');
+            startSyncEngine();
+        };
+
+        window.disconnectGoogleSheets = function() {
+            localStorage.removeItem(GS_URL_STORAGE_KEY);
+            window.appState.gsUrl = '';
+            if (syncIntervalTimer) clearInterval(syncIntervalTimer);
+            closeModal('cloud-settings-modal');
+            showToast('تم فصل الربط السحابي', 'info');
+            startSyncEngine();
+        };
+
+        window.copyShareableUrl = function() {
+            const copyText = document.getElementById('shareable-app-url');
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('تم نسخ رابط المشاركة للفريق', 'discharge');
+        };
+
+        // بدء التشغيل
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAutocompleteHistories();
+            updateStaffDisplay();
+            if (!window.appState.staffName) {
+                openIdentityModal();
+            }
+            startSyncEngine();
+        });
+    </script>
+</body>
+</html>
